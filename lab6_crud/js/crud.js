@@ -2,10 +2,17 @@
 // Ключ, под которым будут храниться уровни сложности
 const STORAGE_KEY = "tetrisDefensePresets";
 
+// Ключ для хранения выбранного уровня сложности
+const ACTIVE_PRESET_KEY = "tetrisDefenseActivePresetId";
+
 // Получаем элементы HTML-страницы
 const presetForm = document.querySelector("#presetForm");
 const presetsTable = document.querySelector("#presetsTable");
 const emptyMessage = document.querySelector("#emptyMessage");
+
+// Получаем элементы фильтра
+const speedFilter = document.querySelector("#speedFilter");
+const resetFilter = document.querySelector("#resetFilter");
 
 // Стандартные уровни сложности
 const defaultPresets = [
@@ -81,6 +88,12 @@ function renderTable(items) {
             <td>${preset.spawnInterval}</td>
             <td>${preset.blockHealth}</td>
             <td>
+                <button class="btn-use" data-id="${preset.id}">
+                    ${localStorage.getItem(ACTIVE_PRESET_KEY) === preset.id
+            ? "Выбрано"
+            : "Использовать в игре"}
+                </button>
+
                 <button class="btn-edit" data-id="${preset.id}">
                     Редактировать
                 </button>
@@ -97,19 +110,174 @@ function renderTable(items) {
         items.length === 0 ? "block" : "none";
 }
 
-// Показываем сохранённые уровни при открытии страницы
-renderTable(presets);
+// Фильтрация уровней по скорости падения
+function filterPresets() {
 
-// Удаление уровня сложности
+    // Получаем значение минимальной скорости
+    const minSpeed = Number(speedFilter.value);
+
+    // Если поле пустое, показываем все уровни
+    if (speedFilter.value === "") {
+        renderTable(presets);
+        return;
+    }
+
+    // Оставляем уровни с нужной скоростью
+    const filteredPresets = presets.filter(preset =>
+        preset.fallSpeed >= minSpeed
+    );
+
+    // Отображаем результат
+    renderTable(filteredPresets);
+}
+
+// Запускаем фильтр при изменении значения
+speedFilter.addEventListener("input", filterPresets);
+
+// Сбрасываем фильтр
+resetFilter.addEventListener("click", function () {
+    speedFilter.value = "";
+    renderTable(presets);
+});
+
+// Переключение строки в режим редактирования
+function editPreset(presetId) {
+
+    const preset = presets.find(item => item.id === presetId);
+
+    if (!preset) {
+        return;
+    }
+
+    const row = presetsTable.querySelector(`tr[data-id="${presetId}"]`);
+
+    row.innerHTML = `
+        <td>
+            <input type="text" class="edit-name"
+                value="${escapeHtml(preset.name)}" required>
+        </td>
+
+        <td>
+            <input type="number" class="edit-speed"
+                value="${preset.fallSpeed}" min="1" required>
+        </td>
+
+        <td>
+            <input type="number" class="edit-interval"
+                value="${preset.spawnInterval}" min="1" required>
+        </td>
+
+        <td>
+            <input type="number" class="edit-health"
+                value="${preset.blockHealth}" min="1" step="1" required>
+        </td>
+
+        <td>
+            <button class="btn-save" data-id="${presetId}">
+                Сохранить
+            </button>
+
+            <button class="btn-cancel" data-id="${presetId}">
+                Отмена
+            </button>
+        </td>
+    `;
+}
+
+// Сохранение изменений уровня
+function updatePreset(presetId, row) {
+
+    const name = row.querySelector(".edit-name").value.trim();
+    const fallSpeed = Number(row.querySelector(".edit-speed").value);
+    const spawnInterval = Number(row.querySelector(".edit-interval").value);
+    const blockHealth = Number(row.querySelector(".edit-health").value);
+
+    // Проверяем правильность данных
+    if (
+        name === "" ||
+        !Number.isFinite(fallSpeed) ||
+        !Number.isFinite(spawnInterval) ||
+        !Number.isFinite(blockHealth) ||
+        fallSpeed <= 0 ||
+        spawnInterval <= 0 ||
+        blockHealth <= 0 ||
+        !Number.isInteger(blockHealth)
+    ) {
+        alert("Пожалуйста, заполните все поля корректно!");
+        return;
+    }
+
+    // Обновляем нужный уровень
+    presets = presets.map(preset => {
+
+        if (preset.id === presetId) {
+            return {
+                ...preset,
+                name: name,
+                fallSpeed: fallSpeed,
+                spawnInterval: spawnInterval,
+                blockHealth: blockHealth
+            };
+        }
+
+        return preset;
+    });
+
+    // Сохраняем изменения
+    savePresets(presets);
+
+    // Обновляем таблицу с учётом фильтра
+    filterPresets();
+
+    alert("Изменения успешно сохранены!");
+}
+
+// Обработчик нажатий на кнопки таблицы
+// Используется делегирование событий
 presetsTable.addEventListener("click", function (event) {
 
-    // Проверяем, была ли нажата кнопка удаления
-    if (event.target.classList.contains("btn-delete")) {
+    const button = event.target.closest("button");
 
-        // Получаем ID выбранного уровня
-        const presetId = event.target.dataset.id;
+    if (!button || !presetsTable.contains(button)) {
+        return;
+    }
 
-        // Спрашиваем подтверждение удаления
+    const presetId = button.dataset.id;
+
+    // Выбор уровня сложности для игры
+    if (button.classList.contains("btn-use")) {
+
+        localStorage.setItem(ACTIVE_PRESET_KEY, presetId);
+
+        // Обновляем таблицу, чтобы показать выбранный уровень
+        filterPresets();
+
+        alert("Уровень сложности выбран для игры!");
+        return;
+    }
+
+    // Редактирование уровня
+    if (button.classList.contains("btn-edit")) {
+        editPreset(presetId);
+        return;
+    }
+
+    // Сохранение изменений
+    if (button.classList.contains("btn-save")) {
+        const row = button.closest("tr");
+        updatePreset(presetId, row);
+        return;
+    }
+
+    // Отмена редактирования
+    if (button.classList.contains("btn-cancel")) {
+        filterPresets();
+        return;
+    }
+
+    // Удаление уровня
+    if (button.classList.contains("btn-delete")) {
+
         const confirmed = confirm(
             "Вы действительно хотите удалить этот уровень сложности?"
         );
@@ -118,14 +286,17 @@ presetsTable.addEventListener("click", function (event) {
             return;
         }
 
-        // Удаляем уровень из массива
         presets = presets.filter(preset => preset.id !== presetId);
 
-        // Сохраняем обновлённый массив
         savePresets(presets);
 
-        // Обновляем таблицу
-        renderTable(presets);
+        // Если удалили выбранный уровень, сбрасываем выбор
+        if (localStorage.getItem(ACTIVE_PRESET_KEY) === presetId) {
+            localStorage.removeItem(ACTIVE_PRESET_KEY);
+        }
+
+        // Обновляем таблицу с учётом фильтра
+        filterPresets();
 
         alert("Уровень сложности удалён!");
     }
@@ -134,7 +305,6 @@ presetsTable.addEventListener("click", function (event) {
 // Создание нового уровня сложности
 presetForm.addEventListener("submit", function (event) {
 
-    // Отменяем стандартную отправку формы
     event.preventDefault();
 
     // Получаем значения из полей формы
@@ -167,17 +337,17 @@ presetForm.addEventListener("submit", function (event) {
         blockHealth: blockHealth
     };
 
-    // Добавляем уровень в общий массив
     presets.push(newPreset);
 
-    // Сохраняем обновлённый массив в LocalStorage
     savePresets(presets);
 
-    // Обновляем таблицу
-    renderTable(presets);
+    // Обновляем таблицу с учётом фильтра
+    filterPresets();
 
-    // Очищаем форму
     presetForm.reset();
 
     alert("Новый уровень сложности успешно добавлен!");
 });
+
+// Показываем сохранённые уровни при открытии страницы
+renderTable(presets);

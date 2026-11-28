@@ -6,13 +6,25 @@ const scoreElement = document.getElementById("score");
 const pauseButton = document.getElementById("pauseButton");
 const restartButton = document.getElementById("restartButton");
 
+// Ключи LocalStorage, используемые панелью управления ЛР6
+const PRESETS_STORAGE_KEY = "tetrisDefensePresets";
+const ACTIVE_PRESET_KEY = "tetrisDefenseActivePresetId";
+
+// Настройки сложности по умолчанию,
+// если пользователь ещё не выбрал уровень в панели
+const DEFAULT_SETTINGS = {
+    fallSpeed: 120,
+    spawnInterval: 3000,
+    blockHealth: 1
+};
+
+// Текущие настройки игры
+let gameSettings = { ...DEFAULT_SETTINGS };
+
 // Размеры игрового поля
 const CELL_SIZE = 30;
 const GRID_WIDTH = 10;
 const GRID_HEIGHT = 20;
-
-// Скорость падения
-const FALL_SPEED = 120;
 
 // Игровое поле
 const grid = Array.from(
@@ -45,6 +57,10 @@ let gameOver = false;
 let paused = false;
 let lastTime = 0;
 
+// Таймер появления новой фигуры
+let spawnElapsed = 0;
+let waitingForSpawn = false;
+
 // Фигуры
 const shapes = [
     {
@@ -74,6 +90,69 @@ const shapes = [
     }
 ];
 
+// Загрузка выбранного уровня сложности из LocalStorage
+function loadGameSettings() {
+    try {
+        const savedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
+        const activePresetId = localStorage.getItem(ACTIVE_PRESET_KEY);
+
+        if (!savedPresets || !activePresetId) {
+            gameSettings = { ...DEFAULT_SETTINGS };
+            console.log("Используются настройки сложности по умолчанию.");
+            return;
+        }
+
+        const presets = JSON.parse(savedPresets);
+
+        if (!Array.isArray(presets)) {
+            gameSettings = { ...DEFAULT_SETTINGS };
+            return;
+        }
+
+        const activePreset = presets.find(
+            preset => preset.id === activePresetId
+        );
+
+        if (!activePreset) {
+            gameSettings = { ...DEFAULT_SETTINGS };
+            console.log("Выбранный уровень не найден. Используются настройки по умолчанию.");
+            return;
+        }
+
+        // Проверяем корректность загруженных параметров
+        const fallSpeed = Number(activePreset.fallSpeed);
+        const spawnInterval = Number(activePreset.spawnInterval);
+        const blockHealth = Number(activePreset.blockHealth);
+
+        if (
+            !Number.isFinite(fallSpeed) ||
+            !Number.isFinite(spawnInterval) ||
+            !Number.isInteger(blockHealth) ||
+            fallSpeed <= 0 ||
+            spawnInterval <= 0 ||
+            blockHealth <= 0
+        ) {
+            gameSettings = { ...DEFAULT_SETTINGS };
+            console.warn("Некорректные настройки пресета.");
+            return;
+        }
+
+        // Применяем настройки выбранного уровня
+        gameSettings = {
+            fallSpeed: fallSpeed,
+            spawnInterval: spawnInterval,
+            blockHealth: blockHealth
+        };
+
+        console.log("Загружен уровень сложности:", activePreset.name);
+        console.log("Настройки игры:", gameSettings);
+
+    } catch (error) {
+        console.error("Ошибка загрузки настроек:", error);
+        gameSettings = { ...DEFAULT_SETTINGS };
+    }
+}
+
 // Создание фигуры
 function createShape() {
     const template = shapes[
@@ -91,16 +170,46 @@ function createShape() {
         cells: cells,
         color: template.color,
         x: Math.floor(Math.random() * (GRID_WIDTH - shapeWidth + 1)),
-        y: 0
+        y: 0,
+
+        // У каждого кубика своя прочность
+        cellHealth: cells.map(
+            () => gameSettings.blockHealth
+        )
     };
 
     if (!canPlaceShape(shape, shape.y)) {
         gameOver = true;
         currentShape = null;
+        waitingForSpawn = false;
         return;
     }
 
     currentShape = shape;
+
+    // Фигура появилась, таймер ожидания сбрасывается
+    waitingForSpawn = false;
+    spawnElapsed = 0;
+}
+
+// Запуск ожидания следующей фигуры
+function scheduleNextShape() {
+    currentShape = null;
+    waitingForSpawn = true;
+    spawnElapsed = 0;
+}
+
+// Обновление таймера появления фигур
+function updateSpawn(deltaTime) {
+    if (!waitingForSpawn || gameOver) {
+        return;
+    }
+
+    spawnElapsed += deltaTime * 1000;
+
+    if (spawnElapsed >= gameSettings.spawnInterval) {
+        createShape();
+    }
 }
 
 // Проверка возможности размещения фигуры
@@ -150,7 +259,9 @@ function lockShape() {
     currentShape = null;
 
     clearFullLines();
-    createShape();
+
+    // Следующая фигура появится после заданного интервала
+    scheduleNextShape();
 }
 
 // Удаление заполненных линий
@@ -244,7 +355,15 @@ function updateBullets(deltaTime) {
                 };
 
                 if (intersects(bullet, cellRect)) {
-                    destroyCell(j);
+                    // Уменьшаем прочность кубика на одно попадание
+                    currentShape.cellHealth[j]--;
+
+                    // Если прочность закончилась, уничтожаем кубик
+                    if (currentShape.cellHealth[j] <= 0) {
+                        destroyCell(j);
+                    }
+
+                    // Каждое попадание расходует пулю
                     bulletHit = true;
                     break;
                 }
@@ -264,15 +383,17 @@ function updateBullets(deltaTime) {
 function destroyCell(index) {
     if (!currentShape) return;
 
+    // Удаляем кубик и соответствующее значение прочности
     currentShape.cells.splice(index, 1);
+    currentShape.cellHealth.splice(index, 1);
 
     score += 10;
     updateScore();
 
     // Если все кубики уничтожены
     if (currentShape.cells.length === 0) {
-        currentShape = null;
-        createShape();
+        // Следующая фигура появится после заданного интервала
+        scheduleNextShape();
     }
 }
 
@@ -280,7 +401,8 @@ function destroyCell(index) {
 function updateShape(deltaTime) {
     if (!currentShape) return;
 
-    const nextY = currentShape.y + FALL_SPEED * deltaTime;
+    // Используем скорость из выбранного пресета
+    const nextY = currentShape.y + gameSettings.fallSpeed * deltaTime;
 
     if (canPlaceShape(currentShape, nextY)) {
         currentShape.y = nextY;
@@ -334,15 +456,34 @@ function drawLockedBlocks() {
 function drawShape() {
     if (!currentShape) return;
 
-    ctx.fillStyle = currentShape.color;
+    for (let i = 0; i < currentShape.cells.length; i++) {
+        const [cellX, cellY] = currentShape.cells[i];
 
-    for (const [cellX, cellY] of currentShape.cells) {
+        const x = (currentShape.x + cellX) * CELL_SIZE;
+        const y = currentShape.y + cellY * CELL_SIZE;
+
+        ctx.fillStyle = currentShape.color;
+
         ctx.fillRect(
-            (currentShape.x + cellX) * CELL_SIZE + 1,
-            currentShape.y + cellY * CELL_SIZE + 1,
+            x + 1,
+            y + 1,
             CELL_SIZE - 2,
             CELL_SIZE - 2
         );
+
+        // Показываем оставшуюся прочность кубика,
+        // если для его разрушения нужно больше одного попадания
+        if (currentShape.cellHealth[i] > 1) {
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "center";
+
+            ctx.fillText(
+                currentShape.cellHealth[i],
+                x + CELL_SIZE / 2,
+                y + CELL_SIZE / 2 + 4
+            );
+        }
     }
 }
 
@@ -450,13 +591,15 @@ function togglePause() {
         ? "Продолжить"
         : "Пауза";
 
-    // Сбрасываем время кадра, чтобы после паузы
-    // игра не пыталась обработать накопившееся время.
+    // Сбрасываем время кадра
     lastTime = 0;
 }
 
 // Перезапуск игры
 function restartGame() {
+    // Загружаем настройки выбранного уровня заново
+    loadGameSettings();
+
     for (let row = 0; row < GRID_HEIGHT; row++) {
         grid[row].fill(null);
     }
@@ -472,12 +615,17 @@ function restartGame() {
     keys.a = false;
     keys.d = false;
 
+    // Сбрасываем таймер появления фигур
+    spawnElapsed = 0;
+    waitingForSpawn = false;
+
     lastTime = 0;
 
     updateScore();
 
     pauseButton.textContent = "Пауза";
 
+    // Первая фигура появляется сразу
     createShape();
 }
 
@@ -492,6 +640,7 @@ function gameLoop(timestamp) {
     if (!gameOver && !paused) {
         updateCannon(deltaTime);
         updateBullets(deltaTime);
+        updateSpawn(deltaTime);
         updateShape(deltaTime);
     }
 
@@ -538,6 +687,9 @@ canvas.addEventListener("click", shoot);
 // Кнопки управления
 pauseButton.addEventListener("click", togglePause);
 restartButton.addEventListener("click", restartGame);
+
+// Загрузка настроек выбранного уровня при запуске игры
+loadGameSettings();
 
 // Запуск игры
 createShape();
