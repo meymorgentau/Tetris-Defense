@@ -99,6 +99,38 @@ function renderTable(items) {
 
 // Показываем сохранённые уровни при открытии страницы
 renderTable(presets);
+
+// Удаление уровня сложности
+presetsTable.addEventListener("click", function (event) {
+
+    // Проверяем, была ли нажата кнопка удаления
+    if (event.target.classList.contains("btn-delete")) {
+
+        // Получаем ID выбранного уровня
+        const presetId = event.target.dataset.id;
+
+        // Спрашиваем подтверждение удаления
+        const confirmed = confirm(
+            "Вы действительно хотите удалить этот уровень сложности?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        // Удаляем уровень из массива
+        presets = presets.filter(preset => preset.id !== presetId);
+
+        // Сохраняем обновлённый массив
+        savePresets(presets);
+
+        // Обновляем таблицу
+        renderTable(presets);
+
+        alert("Уровень сложности удалён!");
+    }
+});
+
 // Создание нового уровня сложности
 presetForm.addEventListener("submit", function (event) {
 
