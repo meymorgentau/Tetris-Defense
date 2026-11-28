@@ -6,17 +6,23 @@ const scoreElement = document.getElementById("score");
 const pauseButton = document.getElementById("pauseButton");
 const restartButton = document.getElementById("restartButton");
 
-// Ключи LocalStorage, используемые панелью управления ЛР6
+// Ключи LocalStorage
 const PRESETS_STORAGE_KEY = "tetrisDefensePresets";
 const ACTIVE_PRESET_KEY = "tetrisDefenseActivePresetId";
 
-// Настройки сложности по умолчанию,
-// если пользователь ещё не выбрал уровень в панели
+// Настройки сложности по умолчанию
 const DEFAULT_SETTINGS = {
     fallSpeed: 120,
     spawnInterval: 3000,
     blockHealth: 1
 };
+
+// Параметры постепенного усложнения
+const DIFFICULTY_STEP_TIME = 30; // Каждые 30 секунд
+const FALL_SPEED_INCREASE = 0.10; // Увеличение скорости на 10%
+const SPAWN_INTERVAL_DECREASE = 0.10; // Уменьшение интервала на 10%
+const MAX_FALL_SPEED_MULTIPLIER = 2.5;
+const MIN_SPAWN_INTERVAL = 500;
 
 // Текущие настройки игры
 let gameSettings = { ...DEFAULT_SETTINGS };
@@ -50,16 +56,18 @@ const keys = {
 // Игровые объекты
 const bullets = [];
 
+// Массив всех одновременно падающих фигур
+const currentShapes = [];
+
 // Состояние игры
-let currentShape = null;
 let score = 0;
 let gameOver = false;
 let paused = false;
 let lastTime = 0;
 
-// Таймер появления новой фигуры
+// Таймеры
 let spawnElapsed = 0;
-let waitingForSpawn = false;
+let gameElapsed = 0;
 
 // Фигуры
 const shapes = [
@@ -90,7 +98,7 @@ const shapes = [
     }
 ];
 
-// Загрузка выбранного уровня сложности из LocalStorage
+// Загрузка выбранного уровня сложности
 function loadGameSettings() {
     try {
         const savedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
@@ -98,7 +106,6 @@ function loadGameSettings() {
 
         if (!savedPresets || !activePresetId) {
             gameSettings = { ...DEFAULT_SETTINGS };
-            console.log("Используются настройки сложности по умолчанию.");
             return;
         }
 
@@ -115,11 +122,9 @@ function loadGameSettings() {
 
         if (!activePreset) {
             gameSettings = { ...DEFAULT_SETTINGS };
-            console.log("Выбранный уровень не найден. Используются настройки по умолчанию.");
             return;
         }
 
-        // Проверяем корректность загруженных параметров
         const fallSpeed = Number(activePreset.fallSpeed);
         const spawnInterval = Number(activePreset.spawnInterval);
         const blockHealth = Number(activePreset.blockHealth);
@@ -133,19 +138,17 @@ function loadGameSettings() {
             blockHealth <= 0
         ) {
             gameSettings = { ...DEFAULT_SETTINGS };
-            console.warn("Некорректные настройки пресета.");
             return;
         }
 
-        // Применяем настройки выбранного уровня
         gameSettings = {
-            fallSpeed: fallSpeed,
-            spawnInterval: spawnInterval,
-            blockHealth: blockHealth
+            fallSpeed,
+            spawnInterval,
+            blockHealth
         };
 
         console.log("Загружен уровень сложности:", activePreset.name);
-        console.log("Настройки игры:", gameSettings);
+        console.log("Начальные настройки:", gameSettings);
 
     } catch (error) {
         console.error("Ошибка загрузки настроек:", error);
@@ -153,7 +156,33 @@ function loadGameSettings() {
     }
 }
 
-// Создание фигуры
+// Получение текущей скорости падения
+function getCurrentFallSpeed() {
+    const difficultyLevel = Math.floor(
+        gameElapsed / DIFFICULTY_STEP_TIME
+    );
+
+    const multiplier = Math.min(
+        Math.pow(1 + FALL_SPEED_INCREASE, difficultyLevel),
+        MAX_FALL_SPEED_MULTIPLIER
+    );
+
+    return gameSettings.fallSpeed * multiplier;
+}
+
+// Получение текущего интервала появления фигур
+function getCurrentSpawnInterval() {
+    const difficultyLevel = Math.floor(
+        gameElapsed / DIFFICULTY_STEP_TIME
+    );
+
+    const interval = gameSettings.spawnInterval *
+        Math.pow(1 - SPAWN_INTERVAL_DECREASE, difficultyLevel);
+
+    return Math.max(interval, MIN_SPAWN_INTERVAL);
+}
+
+// Создание новой фигуры
 function createShape() {
     const template = shapes[
         Math.floor(Math.random() * shapes.length)
@@ -169,51 +198,51 @@ function createShape() {
         name: template.name,
         cells: cells,
         color: template.color,
-        x: Math.floor(Math.random() * (GRID_WIDTH - shapeWidth + 1)),
+        x: 0,
         y: 0,
 
-        // У каждого кубика своя прочность
+        // Прочность каждого отдельного кубика
         cellHealth: cells.map(
             () => gameSettings.blockHealth
         )
     };
 
-    if (!canPlaceShape(shape, shape.y)) {
-        gameOver = true;
-        currentShape = null;
-        waitingForSpawn = false;
-        return;
+    // Перемешиваем возможные позиции появления
+    const possiblePositions = Array.from(
+        { length: GRID_WIDTH - shapeWidth + 1 },
+        (_, index) => index
+    ).sort(() => Math.random() - 0.5);
+
+    // Ищем свободное место для новой фигуры
+    for (const position of possiblePositions) {
+        shape.x = position;
+
+        if (canPlaceShape(shape, 0)) {
+            currentShapes.push(shape);
+            return;
+        }
     }
 
-    currentShape = shape;
+    // Если свободного места нет, завершаем игру
+    gameOver = true;
 
-    // Фигура появилась, таймер ожидания сбрасывается
-    waitingForSpawn = false;
-    spawnElapsed = 0;
+    console.log("GAME OVER: нет места для новой фигуры.");
 }
 
-// Запуск ожидания следующей фигуры
-function scheduleNextShape() {
-    currentShape = null;
-    waitingForSpawn = true;
-    spawnElapsed = 0;
-}
-
-// Обновление таймера появления фигур
-function updateSpawn(deltaTime) {
-    if (!waitingForSpawn || gameOver) {
-        return;
-    }
-
-    spawnElapsed += deltaTime * 1000;
-
-    if (spawnElapsed >= gameSettings.spawnInterval) {
-        createShape();
-    }
+// Проверка столкновений двух прямоугольников
+function intersects(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
 }
 
 // Проверка возможности размещения фигуры
-function canPlaceShape(shape, newY) {
+function canPlaceShape(shape, newY, ignoredShape = null) {
+
+    // Проверяем столкновения с закреплёнными кубиками
     for (const [cellX, cellY] of shape.cells) {
         const column = shape.x + cellX;
 
@@ -234,34 +263,88 @@ function canPlaceShape(shape, newY) {
         }
     }
 
+    // Проверяем столкновения с другими падающими фигурами
+    for (const otherShape of currentShapes) {
+
+        if (otherShape === ignoredShape) {
+            continue;
+        }
+
+        for (const [cellX, cellY] of shape.cells) {
+            const cellRect = {
+                x: (shape.x + cellX) * CELL_SIZE,
+                y: newY + cellY * CELL_SIZE,
+                width: CELL_SIZE,
+                height: CELL_SIZE
+            };
+
+            for (const [otherX, otherY] of otherShape.cells) {
+                const otherRect = {
+                    x: (otherShape.x + otherX) * CELL_SIZE,
+                    y: otherShape.y + otherY * CELL_SIZE,
+                    width: CELL_SIZE,
+                    height: CELL_SIZE
+                };
+
+                if (intersects(cellRect, otherRect)) {
+                    return false;
+                }
+            }
+        }
+    }
+
     return true;
 }
 
+// Удаление фигуры из массива падающих фигур
+function removeShape(shape) {
+    const index = currentShapes.indexOf(shape);
+
+    if (index !== -1) {
+        currentShapes.splice(index, 1);
+    }
+}
+
 // Закрепление фигуры на поле
-function lockShape() {
-    if (!currentShape) return;
+function lockShape(shape) {
+    if (!currentShapes.includes(shape)) {
+        return;
+    }
 
-    for (const [cellX, cellY] of currentShape.cells) {
-        const column = currentShape.x + cellX;
+    // Определяем ближайшую позицию по сетке
+    let lockY = Math.floor(shape.y / CELL_SIZE) * CELL_SIZE;
 
-        const row = Math.floor(
-            currentShape.y / CELL_SIZE
-        ) + cellY;
+    // Если позиция занята, поднимаем фигуру на одну клетку
+    while (
+        lockY >= 0 &&
+        !canPlaceShape(shape, lockY, shape)
+    ) {
+        lockY -= CELL_SIZE;
+    }
+
+    // Если фигуру невозможно закрепить
+    if (lockY < 0) {
+        gameOver = true;
+        return;
+    }
+
+    // Закрепляем кубики
+    for (const [cellX, cellY] of shape.cells) {
+        const column = shape.x + cellX;
+
+        const row = Math.floor(lockY / CELL_SIZE) + cellY;
 
         if (
             row >= 0 && row < GRID_HEIGHT &&
             column >= 0 && column < GRID_WIDTH
         ) {
-            grid[row][column] = currentShape.color;
+            grid[row][column] = shape.color;
         }
     }
 
-    currentShape = null;
+    removeShape(shape);
 
     clearFullLines();
-
-    // Следующая фигура появится после заданного интервала
-    scheduleNextShape();
 }
 
 // Удаление заполненных линий
@@ -318,16 +401,6 @@ function shoot() {
     });
 }
 
-// Проверка столкновения прямоугольников
-function intersects(a, b) {
-    return (
-        a.x < b.x + b.width &&
-        a.x + a.width > b.x &&
-        a.y < b.y + b.height &&
-        a.y + a.height > b.y
-    );
-}
-
 // Обновление пуль
 function updateBullets(deltaTime) {
     for (let i = bullets.length - 1; i >= 0; i--) {
@@ -337,39 +410,41 @@ function updateBullets(deltaTime) {
 
         let bulletHit = false;
 
-        // Пули взаимодействуют только с падающей фигурой.
-        // Закреплённые кубики на игровом поле не разрушаются.
-        if (currentShape) {
-            for (
-                let j = currentShape.cells.length - 1;
-                j >= 0;
-                j--
-            ) {
-                const [cellX, cellY] = currentShape.cells[j];
+        // Проверяем попадание во все падающие фигуры
+        for (let s = currentShapes.length - 1; s >= 0; s--) {
+            const shape = currentShapes[s];
+
+            for (let j = shape.cells.length - 1; j >= 0; j--) {
+                const [cellX, cellY] = shape.cells[j];
 
                 const cellRect = {
-                    x: (currentShape.x + cellX) * CELL_SIZE,
-                    y: currentShape.y + cellY * CELL_SIZE,
+                    x: (shape.x + cellX) * CELL_SIZE,
+                    y: shape.y + cellY * CELL_SIZE,
                     width: CELL_SIZE,
                     height: CELL_SIZE
                 };
 
                 if (intersects(bullet, cellRect)) {
-                    // Уменьшаем прочность кубика на одно попадание
-                    currentShape.cellHealth[j]--;
+
+                    // Уменьшаем прочность кубика
+                    shape.cellHealth[j]--;
 
                     // Если прочность закончилась, уничтожаем кубик
-                    if (currentShape.cellHealth[j] <= 0) {
-                        destroyCell(j);
+                    if (shape.cellHealth[j] <= 0) {
+                        destroyCell(shape, j);
                     }
 
-                    // Каждое попадание расходует пулю
                     bulletHit = true;
                     break;
                 }
             }
+
+            if (bulletHit) {
+                break;
+            }
         }
 
+        // Удаляем пулю после попадания или вылета за границы
         if (
             bulletHit ||
             bullet.y + bullet.height < 0
@@ -380,37 +455,69 @@ function updateBullets(deltaTime) {
 }
 
 // Разрушение кубика падающей фигуры
-function destroyCell(index) {
-    if (!currentShape) return;
+function destroyCell(shape, index) {
+    if (!currentShapes.includes(shape)) {
+        return;
+    }
 
-    // Удаляем кубик и соответствующее значение прочности
-    currentShape.cells.splice(index, 1);
-    currentShape.cellHealth.splice(index, 1);
+    // Удаляем кубик и его прочность
+    shape.cells.splice(index, 1);
+    shape.cellHealth.splice(index, 1);
 
     score += 10;
     updateScore();
 
-    // Если все кубики уничтожены
-    if (currentShape.cells.length === 0) {
-        // Следующая фигура появится после заданного интервала
-        scheduleNextShape();
+    // Если все кубики фигуры уничтожены
+    if (shape.cells.length === 0) {
+        removeShape(shape);
     }
 }
 
-// Плавное падение фигуры
-function updateShape(deltaTime) {
-    if (!currentShape) return;
+// Обновление падающих фигур
+function updateShapes(deltaTime) {
 
-    // Используем скорость из выбранного пресета
-    const nextY = currentShape.y + gameSettings.fallSpeed * deltaTime;
+    // Сначала обрабатываем нижние фигуры,
+    // чтобы они не мешали движению верхних
+    const sortedShapes = [...currentShapes].sort(
+        (a, b) => b.y - a.y
+    );
 
-    if (canPlaceShape(currentShape, nextY)) {
-        currentShape.y = nextY;
-    } else {
-        currentShape.y =
-            Math.floor(currentShape.y / CELL_SIZE) * CELL_SIZE;
+    const fallSpeed = getCurrentFallSpeed();
 
-        lockShape();
+    for (const shape of sortedShapes) {
+
+        // Фигура могла быть удалена ранее
+        if (!currentShapes.includes(shape)) {
+            continue;
+        }
+
+        const nextY = shape.y + fallSpeed * deltaTime;
+
+        if (canPlaceShape(shape, nextY, shape)) {
+            shape.y = nextY;
+        } else {
+            lockShape(shape);
+        }
+
+        if (gameOver) {
+            return;
+        }
+    }
+}
+
+// Таймер появления новых фигур
+function updateSpawn(deltaTime) {
+    spawnElapsed += deltaTime * 1000;
+
+    const currentInterval = getCurrentSpawnInterval();
+
+    // Создаём фигуры с заданной периодичностью
+    while (
+        spawnElapsed >= currentInterval &&
+        !gameOver
+    ) {
+        spawnElapsed -= currentInterval;
+        createShape();
     }
 }
 
@@ -452,37 +559,37 @@ function drawLockedBlocks() {
     }
 }
 
-// Отрисовка падающей фигуры
-function drawShape() {
-    if (!currentShape) return;
+// Отрисовка всех падающих фигур
+function drawShapes() {
+    for (const shape of currentShapes) {
 
-    for (let i = 0; i < currentShape.cells.length; i++) {
-        const [cellX, cellY] = currentShape.cells[i];
+        for (let i = 0; i < shape.cells.length; i++) {
+            const [cellX, cellY] = shape.cells[i];
 
-        const x = (currentShape.x + cellX) * CELL_SIZE;
-        const y = currentShape.y + cellY * CELL_SIZE;
+            const x = (shape.x + cellX) * CELL_SIZE;
+            const y = shape.y + cellY * CELL_SIZE;
 
-        ctx.fillStyle = currentShape.color;
+            ctx.fillStyle = shape.color;
 
-        ctx.fillRect(
-            x + 1,
-            y + 1,
-            CELL_SIZE - 2,
-            CELL_SIZE - 2
-        );
-
-        // Показываем оставшуюся прочность кубика,
-        // если для его разрушения нужно больше одного попадания
-        if (currentShape.cellHealth[i] > 1) {
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "bold 12px Arial";
-            ctx.textAlign = "center";
-
-            ctx.fillText(
-                currentShape.cellHealth[i],
-                x + CELL_SIZE / 2,
-                y + CELL_SIZE / 2 + 4
+            ctx.fillRect(
+                x + 1,
+                y + 1,
+                CELL_SIZE - 2,
+                CELL_SIZE - 2
             );
+
+            // Показываем оставшуюся прочность кубика
+            if (shape.cellHealth[i] > 1) {
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 12px Arial";
+                ctx.textAlign = "center";
+
+                ctx.fillText(
+                    shape.cellHealth[i],
+                    x + CELL_SIZE / 2,
+                    y + CELL_SIZE / 2 + 4
+                );
+            }
         }
     }
 }
@@ -573,7 +680,7 @@ function drawGame() {
 
     drawGrid();
     drawLockedBlocks();
-    drawShape();
+    drawShapes();
     drawCannon();
     drawBullets();
 
@@ -591,20 +698,23 @@ function togglePause() {
         ? "Продолжить"
         : "Пауза";
 
-    // Сбрасываем время кадра
     lastTime = 0;
 }
 
 // Перезапуск игры
 function restartGame() {
-    // Загружаем настройки выбранного уровня заново
+
+    // Загружаем актуальные настройки из панели управления
     loadGameSettings();
 
+    // Очищаем игровое поле
     for (let row = 0; row < GRID_HEIGHT; row++) {
         grid[row].fill(null);
     }
 
+    // Удаляем все пули и падающие фигуры
     bullets.length = 0;
+    currentShapes.length = 0;
 
     cannon.x = 130;
 
@@ -615,10 +725,9 @@ function restartGame() {
     keys.a = false;
     keys.d = false;
 
-    // Сбрасываем таймер появления фигур
+    // Сбрасываем таймеры усложнения и появления
     spawnElapsed = 0;
-    waitingForSpawn = false;
-
+    gameElapsed = 0;
     lastTime = 0;
 
     updateScore();
@@ -638,10 +747,14 @@ function gameLoop(timestamp) {
     lastTime = timestamp;
 
     if (!gameOver && !paused) {
+
+        // Общее время игры для постепенного усложнения
+        gameElapsed += deltaTime;
+
         updateCannon(deltaTime);
         updateBullets(deltaTime);
         updateSpawn(deltaTime);
-        updateShape(deltaTime);
+        updateShapes(deltaTime);
     }
 
     drawGame();
@@ -688,9 +801,11 @@ canvas.addEventListener("click", shoot);
 pauseButton.addEventListener("click", togglePause);
 restartButton.addEventListener("click", restartGame);
 
-// Загрузка настроек выбранного уровня при запуске игры
+// Загрузка настроек сложности
 loadGameSettings();
 
-// Запуск игры
+// Первая фигура появляется сразу
 createShape();
+
+// Запуск игры
 requestAnimationFrame(gameLoop);
