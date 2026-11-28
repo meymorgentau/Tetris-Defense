@@ -72,7 +72,18 @@
         </section>
 
         <section class="presets-section">
-            <h2>Сохранённые уровни сложности</h2>
+            <div class="filter-section">
+                <label for="speedFilter">Фильтр по скорости падения:</label>
+
+                <input type="number"
+                       id="speedFilter"
+                       min="1"
+                       placeholder="Введите минимальную скорость">
+
+                <button type="button" id="resetFilter">
+                    Сбросить фильтр
+                </button>
+            </div>
 
             <div class="table-container">
                 <table>

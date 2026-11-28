@@ -147,3 +147,20 @@ td {
         font-size: 12px;
     }
 }
+
+/* Фильтр уровней сложности */
+.filter-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+    .filter-section label {
+        margin: 0;
+    }
+
+    .filter-section input {
+        max-width: 250px;
+    }
