@@ -1,0 +1,149 @@
+/* Общие настройки страницы */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #171923;
+    color: #f1f1f1;
+    font-family: Consolas, monospace;
+}
+
+/* Верхняя часть страницы */
+header {
+    background-color: #222638;
+    text-align: center;
+    padding: 25px;
+    border-bottom: 2px solid #536dfe;
+}
+
+    header h1 {
+        margin: 0 0 10px;
+        color: #8c9eff;
+    }
+
+    header p {
+        margin: 0;
+        color: #c5cae9;
+    }
+
+/* Основная область */
+main {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+/* Разделы панели */
+section {
+    background-color: #222638;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    border: 1px solid #343b55;
+}
+
+h2 {
+    margin-top: 0;
+    color: #8c9eff;
+}
+
+/* Форма создания уровня */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 18px;
+}
+
+label {
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+input {
+    padding: 12px;
+    border: 1px solid #59627e;
+    border-radius: 6px;
+    background-color: #171923;
+    color: white;
+    font-size: 15px;
+}
+
+    input:focus {
+        outline: none;
+        border-color: #8c9eff;
+    }
+
+small {
+    margin-top: 5px;
+    color: #aab2d5;
+}
+
+/* Кнопки */
+button {
+    padding: 11px 18px;
+    border: none;
+    border-radius: 6px;
+    background-color: #536dfe;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+    button:hover {
+        background-color: #4055d6;
+    }
+
+/* Таблица уровней */
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th,
+td {
+    padding: 13px;
+    text-align: center;
+    border-bottom: 1px solid #414963;
+}
+
+th {
+    background-color: #303750;
+    color: #c5cae9;
+}
+
+td {
+    color: #eeeeee;
+}
+
+/* Сообщение об отсутствии записей */
+#emptyMessage {
+    color: #aab2d5;
+    text-align: center;
+    margin-top: 20px;
+}
+
+/* Отображение на небольших экранах */
+@media (max-width: 600px) {
+    main {
+        padding: 0 10px;
+    }
+
+    section {
+        padding: 15px;
+    }
+
+    th,
+    td {
+        padding: 8px;
+        font-size: 12px;
+    }
+}

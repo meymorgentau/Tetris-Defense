@@ -48,11 +48,24 @@
     <Compile Include="ui.py" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="bullet.js" />
+    <Content Include="cannon.js" />
+    <Content Include="falling-shape.js" />
     <Content Include="game-field.js" />
+    <Content Include="game.js" />
+    <Content Include="index.html" />
+    <Content Include="main.js" />
     <Content Include="py_bot\.env" />
     <Content Include="py_bot\requirements.txt" />
+    <Content Include="shapes-loader.js" />
     <Content Include="shapes.cfg" />
+    <Content Include="test-bullet.js" />
+    <Content Include="test-cannon.js" />
+    <Content Include="test-collision.js" />
     <Content Include="test-field.js" />
+    <Content Include="test-integration.js" />
+    <Content Include="test-lines.js" />
+    <Content Include="test-shape.js" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="py_bot\" />

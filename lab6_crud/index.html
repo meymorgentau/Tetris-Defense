@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Управление сложностью — Tetris Defense</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/crud.js" defer></script>
+</head>
+<body>
+
+    <header>
+        <h1>Tetris Defense</h1>
+        <p>Панель управления уровнями сложности</p>
+    </header>
+
+    <main>
+
+        <section class="form-section">
+            <h2>Создание уровня сложности</h2>
+
+            <form id="presetForm">
+
+                <div class="form-group">
+                    <label for="presetName">Название уровня:</label>
+                    <input type="text"
+                           id="presetName"
+                           placeholder="Например, Мой уровень"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="fallSpeed">Скорость падения блоков:</label>
+                    <input type="number"
+                           id="fallSpeed"
+                           min="1"
+                           step="1"
+                           placeholder="Например, 90"
+                           required>
+                    <small>Пикселей в секунду</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="spawnInterval">Интервал появления фигур:</label>
+                    <input type="number"
+                           id="spawnInterval"
+                           min="1"
+                           step="1"
+                           placeholder="Например, 3000"
+                           required>
+                    <small>Миллисекунд</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="blockHealth">Прочность блоков:</label>
+                    <input type="number"
+                           id="blockHealth"
+                           min="1"
+                           step="1"
+                           placeholder="Например, 2"
+                           required>
+                    <small>Количество попаданий для уничтожения блока</small>
+                </div>
+
+                <button type="submit" id="saveButton">
+                    Добавить уровень
+                </button>
+
+            </form>
+        </section>
+
+        <section class="presets-section">
+            <h2>Сохранённые уровни сложности</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Скорость падения</th>
+                            <th>Интервал появления</th>
+                            <th>Прочность блоков</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="presetsTable">
+                        <!-- Здесь JavaScript будет отображать уровни -->
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="emptyMessage">
+                Пока уровни сложности не добавлены.
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

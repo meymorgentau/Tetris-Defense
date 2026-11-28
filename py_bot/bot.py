@@ -146,7 +146,7 @@ def format_achievements():
     return text
 
 
-@dp.message(CommandStart())
+0@dp.message(CommandStart())
 async def start_command(message: Message):
     update_user_session(message.from_user, "start")
 
