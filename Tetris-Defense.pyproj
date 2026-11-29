@@ -54,6 +54,9 @@
     <Content Include="game-field.js" />
     <Content Include="game.js" />
     <Content Include="index.html" />
+    <Content Include="lab6_crud\js\crud.js" />
+    <Content Include="lab6_crud\index.html" />
+    <Content Include="lab6_crud\css\style.css" />
     <Content Include="main.js" />
     <Content Include="py_bot\.env" />
     <Content Include="py_bot\requirements.txt" />
@@ -68,6 +71,9 @@
     <Content Include="test-shape.js" />
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="lab6_crud\" />
+    <Folder Include="lab6_crud\css\" />
+    <Folder Include="lab6_crud\js\" />
     <Folder Include="py_bot\" />
     <Folder Include="py_bot\sessions\" />
   </ItemGroup>

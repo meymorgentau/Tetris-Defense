@@ -1,0 +1,82 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Block Defense Portal</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">🎮 Block Defense Portal</div>
+
+        <button class="menu-toggle" id="menuToggle">
+            ☰
+        </button>
+
+        <nav class="navigation" id="navigation">
+            <a href="index.html">Главная</a>
+            <a href="pages/inventory.html">Инвентарь</a>
+        </nav>
+    </header>
+
+    <main class="main-layout">
+
+        <aside class="stats-panel">
+            <h2>Статистика</h2>
+
+            <div class="stat-card">
+                <span>Счёт</span>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>Уничтожено блоков</span>
+                <strong id="destroyedBlocks">0</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>Состояние игры</span>
+                <strong id="gameStatus">Игра идёт</strong>
+            </div>
+        </aside>
+
+        <section class="game-section">
+            <h1>Тетрис-Защита</h1>
+            <p>Защищай игровое поле от падающих фигур!</p>
+
+            <div class="game-container">
+                <canvas id="gameCanvas" width="300" height="600"></canvas>
+            </div>
+
+            <div class="controls">
+                <button id="pauseButton">Пауза</button>
+                <button id="restartButton">Начать заново</button>
+            </div>
+
+            <p class="instructions">
+                A / D — движение пушки<br>
+                Пробел или клик — выстрел<br>
+                P — пауза
+            </p>
+        </section>
+
+        <aside class="hotbar-panel">
+            <h2>Панель быстрого доступа</h2>
+            <div id="hotbar" class="hotbar">
+                <p>Загрузка настроек...</p>
+            </div>
+        </aside>
+
+    </main>
+
+    <footer class="footer">
+        <p>Block Defense Portal © 2026</p>
+    </footer>
+
+    <script type="module" src="js/site.js"></script>
+
+</body>
+</html>
