@@ -1,41 +1,41 @@
-
+п»ї
 export function initHUD() {
-    // Получаем элементы статистики
+    // РџРѕР»СѓС‡Р°РµРј СЌР»РµРјРµРЅС‚С‹ СЃС‚Р°С‚РёСЃС‚РёРєРё
     const scoreElement = document.querySelector("#score");
     const destroyedBlocksElement = document.querySelector("#destroyedBlocks");
     const gameStatusElement = document.querySelector("#gameStatus");
 
-    // Начальные значения статистики
+    // РќР°С‡Р°Р»СЊРЅС‹Рµ Р·РЅР°С‡РµРЅРёСЏ СЃС‚Р°С‚РёСЃС‚РёРєРё
     let score = 0;
     let destroyedBlocks = 0;
-    let gameStatus = "Игра идёт";
+    let gameStatus = "РРіСЂР° РёРґС‘С‚";
 
-    // Обновляем отображение статистики
+    // РћР±РЅРѕРІР»СЏРµРј РѕС‚РѕР±СЂР°Р¶РµРЅРёРµ СЃС‚Р°С‚РёСЃС‚РёРєРё
     function updateHUD() {
         scoreElement.textContent = score;
         destroyedBlocksElement.textContent = destroyedBlocks;
         gameStatusElement.textContent = gameStatus;
     }
 
-    // Изменяем счёт
+    // РР·РјРµРЅСЏРµРј СЃС‡С‘С‚
     function setScore(value) {
         score = value;
         updateHUD();
     }
 
-    // Изменяем количество уничтоженных блоков
+    // РР·РјРµРЅСЏРµРј РєРѕР»РёС‡РµСЃС‚РІРѕ СѓРЅРёС‡С‚РѕР¶РµРЅРЅС‹С… Р±Р»РѕРєРѕРІ
     function setDestroyedBlocks(value) {
         destroyedBlocks = value;
         updateHUD();
     }
 
-    // Изменяем состояние игры
+    // РР·РјРµРЅСЏРµРј СЃРѕСЃС‚РѕСЏРЅРёРµ РёРіСЂС‹
     function setGameStatus(value) {
         gameStatus = value;
         updateHUD();
     }
 
-    // Делаем функции доступными для игрового модуля
+    // Р”РµР»Р°РµРј С„СѓРЅРєС†РёРё РґРѕСЃС‚СѓРїРЅС‹РјРё РґР»СЏ РёРіСЂРѕРІРѕРіРѕ РјРѕРґСѓР»СЏ
     window.updateGameHUD = {
         setScore,
         setDestroyedBlocks,

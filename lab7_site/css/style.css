@@ -1,5 +1,5 @@
-
-/* Общие настройки */
+п»ї
+/* РћР±С‰РёРµ РЅР°СЃС‚СЂРѕР№РєРё */
 * {
     box-sizing: border-box;
 }
@@ -12,7 +12,7 @@ body {
     font-family: Arial, sans-serif;
 }
 
-/* Шапка сайта */
+/* РЁР°РїРєР° СЃР°Р№С‚Р° */
 .header {
     display: flex;
     align-items: center;
@@ -53,7 +53,7 @@ body {
     cursor: pointer;
 }
 
-/* Основная сетка сайта */
+/* РћСЃРЅРѕРІРЅР°СЏ СЃРµС‚РєР° СЃР°Р№С‚Р° */
 .main-layout {
     display: grid;
     grid-template-columns: 220px minmax(320px, 1fr) 240px;
@@ -63,7 +63,7 @@ body {
     padding: 0 20px;
 }
 
-/* Боковые панели */
+/* Р‘РѕРєРѕРІС‹Рµ РїР°РЅРµР»Рё */
 .stats-panel,
 .hotbar-panel {
     padding: 18px;
@@ -99,7 +99,7 @@ body {
         font-size: 22px;
     }
 
-/* Игровая область */
+/* РРіСЂРѕРІР°СЏ РѕР±Р»Р°СЃС‚СЊ */
 .game-section {
     display: flex;
     flex-direction: column;
@@ -130,7 +130,7 @@ canvas {
     border: 2px solid #80cfff;
 }
 
-/* Кнопки */
+/* РљРЅРѕРїРєРё */
 .controls {
     display: flex;
     flex-wrap: wrap;
@@ -159,7 +159,7 @@ canvas {
     color: #d4dbea;
 }
 
-/* Панель быстрого доступа */
+/* РџР°РЅРµР»СЊ Р±С‹СЃС‚СЂРѕРіРѕ РґРѕСЃС‚СѓРїР° */
 .hotbar {
     display: flex;
     flex-direction: column;
@@ -194,7 +194,7 @@ canvas {
         font-size: 13px;
     }
 
-/* Нижняя часть сайта */
+/* РќРёР¶РЅСЏСЏ С‡Р°СЃС‚СЊ СЃР°Р№С‚Р° */
 .footer {
     padding: 15px;
     background: #252c42;
@@ -202,7 +202,7 @@ canvas {
     text-align: center;
 }
 
-/* Адаптация для планшетов */
+/* РђРґР°РїС‚Р°С†РёСЏ РґР»СЏ РїР»Р°РЅС€РµС‚РѕРІ */
 @media (max-width: 1000px) {
     .main-layout {
         grid-template-columns: 180px minmax(300px, 1fr);
@@ -218,7 +218,7 @@ canvas {
     }
 }
 
-/* Адаптация для телефонов */
+/* РђРґР°РїС‚Р°С†РёСЏ РґР»СЏ С‚РµР»РµС„РѕРЅРѕРІ */
 @media (max-width: 650px) {
     .header {
         position: relative;

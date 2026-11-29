@@ -1,8 +1,8 @@
-
+п»ї
 const PRESETS_STORAGE_KEY = "tetrisDefensePresets";
 const ACTIVE_PRESET_KEY = "tetrisDefenseActivePresetId";
 
-// Получаем сохранённые настройки из ЛР6
+// РџРѕР»СѓС‡Р°РµРј СЃРѕС…СЂР°РЅС‘РЅРЅС‹Рµ РЅР°СЃС‚СЂРѕР№РєРё РёР· Р›Р 6
 function getPresets() {
     try {
         const savedPresets = localStorage.getItem(PRESETS_STORAGE_KEY);
@@ -15,22 +15,22 @@ function getPresets() {
 
         return Array.isArray(presets) ? presets : [];
     } catch (error) {
-        console.error("Ошибка загрузки настроек:", error);
+        console.error("РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё РЅР°СЃС‚СЂРѕРµРє:", error);
         return [];
     }
 }
 
-// Получаем идентификатор активной настройки
+// РџРѕР»СѓС‡Р°РµРј РёРґРµРЅС‚РёС„РёРєР°С‚РѕСЂ Р°РєС‚РёРІРЅРѕР№ РЅР°СЃС‚СЂРѕР№РєРё
 function getActivePresetId() {
     return localStorage.getItem(ACTIVE_PRESET_KEY);
 }
 
-// Сохраняем выбранную настройку
+// РЎРѕС…СЂР°РЅСЏРµРј РІС‹Р±СЂР°РЅРЅСѓСЋ РЅР°СЃС‚СЂРѕР№РєСѓ
 function setActivePresetId(id) {
     localStorage.setItem(ACTIVE_PRESET_KEY, id);
 }
 
-// Отображаем карточки настроек
+// РћС‚РѕР±СЂР°Р¶Р°РµРј РєР°СЂС‚РѕС‡РєРё РЅР°СЃС‚СЂРѕРµРє
 function renderHotbar() {
     const hotbar = document.querySelector("#hotbar");
 
@@ -44,7 +44,7 @@ function renderHotbar() {
     hotbar.innerHTML = "";
 
     if (presets.length === 0) {
-        hotbar.innerHTML = "<p>Сохранённых настроек пока нет.</p>";
+        hotbar.innerHTML = "<p>РЎРѕС…СЂР°РЅС‘РЅРЅС‹С… РЅР°СЃС‚СЂРѕРµРє РїРѕРєР° РЅРµС‚.</p>";
         return;
     }
 
@@ -59,9 +59,9 @@ function renderHotbar() {
 
         card.innerHTML = `
             <strong>${escapeHtml(preset.name)}</strong>
-            <span>Скорость: ${escapeHtml(preset.fallSpeed)}</span><br>
-            <span>Появление: ${escapeHtml(preset.spawnInterval)}</span><br>
-            <span>Прочность: ${escapeHtml(preset.blockHealth)}</span>
+            <span>РЎРєРѕСЂРѕСЃС‚СЊ: ${escapeHtml(preset.fallSpeed)}</span><br>
+            <span>РџРѕСЏРІР»РµРЅРёРµ: ${escapeHtml(preset.spawnInterval)}</span><br>
+            <span>РџСЂРѕС‡РЅРѕСЃС‚СЊ: ${escapeHtml(preset.blockHealth)}</span>
         `;
 
         card.addEventListener("click", () => {
@@ -73,7 +73,7 @@ function renderHotbar() {
     });
 }
 
-// Защита текста от вставки HTML-кода
+// Р—Р°С‰РёС‚Р° С‚РµРєСЃС‚Р° РѕС‚ РІСЃС‚Р°РІРєРё HTML-РєРѕРґР°
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, character => {
         const entities = {
@@ -88,11 +88,11 @@ function escapeHtml(value) {
     });
 }
 
-// Запуск панели быстрого доступа
+// Р—Р°РїСѓСЃРє РїР°РЅРµР»Рё Р±С‹СЃС‚СЂРѕРіРѕ РґРѕСЃС‚СѓРїР°
 export function initHotbar() {
     renderHotbar();
 
-    // Обновляем карточки при изменении настроек в другой вкладке
+    // РћР±РЅРѕРІР»СЏРµРј РєР°СЂС‚РѕС‡РєРё РїСЂРё РёР·РјРµРЅРµРЅРёРё РЅР°СЃС‚СЂРѕРµРє РІ РґСЂСѓРіРѕР№ РІРєР»Р°РґРєРµ
     window.addEventListener("storage", event => {
         if (
             event.key === PRESETS_STORAGE_KEY ||

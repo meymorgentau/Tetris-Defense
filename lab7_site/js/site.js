@@ -1,27 +1,27 @@
-
+п»ї
 import { initHotbar } from "./hotbar.js";
 import { initHUD } from "./hud.js";
 import { initWidget } from "./widget-integration.js";
 
-// Получаем кнопку мобильного меню
+// РџРѕР»СѓС‡Р°РµРј РєРЅРѕРїРєСѓ РјРѕР±РёР»СЊРЅРѕРіРѕ РјРµРЅСЋ
 const menuToggle = document.querySelector("#menuToggle");
 
-// Получаем навигационную панель
+// РџРѕР»СѓС‡Р°РµРј РЅР°РІРёРіР°С†РёРѕРЅРЅСѓСЋ РїР°РЅРµР»СЊ
 const navigation = document.querySelector("#navigation");
 
-// Открываем и закрываем мобильное меню
+// РћС‚РєСЂС‹РІР°РµРј Рё Р·Р°РєСЂС‹РІР°РµРј РјРѕР±РёР»СЊРЅРѕРµ РјРµРЅСЋ
 menuToggle.addEventListener("click", () => {
     navigation.classList.toggle("open");
 });
 
-// Закрываем меню после перехода по ссылке
+// Р—Р°РєСЂС‹РІР°РµРј РјРµРЅСЋ РїРѕСЃР»Рµ РїРµСЂРµС…РѕРґР° РїРѕ СЃСЃС‹Р»РєРµ
 navigation.querySelectorAll("a").forEach(link => {
     link.addEventListener("click", () => {
         navigation.classList.remove("open");
     });
 });
 
-// Инициализируем дополнительные модули сайта
+// РРЅРёС†РёР°Р»РёР·РёСЂСѓРµРј РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Рµ РјРѕРґСѓР»Рё СЃР°Р№С‚Р°
 initHotbar();
 initHUD();
 initWidget();
