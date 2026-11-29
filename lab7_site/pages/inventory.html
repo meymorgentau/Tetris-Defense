@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Инвентарь — Block Defense Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">🎮 Block Defense Portal</div>
+
+        <button class="menu-toggle" id="menuToggle">☰</button>
+
+        <nav class="navigation" id="navigation">
+            <a href="../index.html">Главная</a>
+            <a href="inventory.html">Инвентарь</a>
+        </nav>
+    </header>
+
+    <main class="main-layout inventory-layout">
+
+        <section class="game-section">
+            <h1>Инвентарь настроек</h1>
+
+            <p>
+                Здесь находятся сохранённые уровни сложности
+                из лабораторной работы №6.
+            </p>
+
+            <div id="hotbar" class="hotbar">
+                <p>Загрузка настроек...</p>
+            </div>
+
+            <p class="instructions">
+                Нажми на карточку, чтобы выбрать активный уровень сложности.
+            </p>
+
+            <a href="../index.html">Вернуться к игре</a>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <p>Block Defense Portal © 2026</p>
+    </footer>
+
+    <script type="module">import { initHotbar } from "../js/hotbar.js";
+
+        const menuToggle = document.querySelector("#menuToggle");
+        const navigation = document.querySelector("#navigation");
+
+        menuToggle.addEventListener("click", () => {
+            navigation.classList.toggle("open");
+        });
+
+        navigation.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", () => {
+                navigation.classList.remove("open");
+            });
+        });
+
+        initHotbar();</script>
+
+</body>
+</html>
