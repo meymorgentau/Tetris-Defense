@@ -15,6 +15,22 @@ export function initHUD() {
         scoreElement.textContent = score;
         destroyedBlocksElement.textContent = destroyedBlocks;
         gameStatusElement.textContent = gameStatus;
+
+        // Удаляем предыдущие классы состояния
+        gameStatusElement.classList.remove(
+            "status-playing",
+            "status-paused",
+            "status-gameover"
+        );
+
+        // Назначаем оформление в зависимости от состояния
+        if (gameStatus === "Игра идёт") {
+            gameStatusElement.classList.add("status-playing");
+        } else if (gameStatus === "Пауза") {
+            gameStatusElement.classList.add("status-paused");
+        } else if (gameStatus === "Игра окончена") {
+            gameStatusElement.classList.add("status-gameover");
+        }
     }
 
     // Изменяем счёт

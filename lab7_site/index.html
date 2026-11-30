@@ -39,7 +39,9 @@
 
             <div class="stat-card">
                 <span>Состояние игры</span>
-                <strong id="gameStatus">Игра идёт</strong>
+                <strong id="gameStatus" class="game-status status-playing">
+                    Игра идёт
+                </strong>
             </div>
         </aside>
 
@@ -49,6 +51,26 @@
 
             <div class="game-container">
                 <canvas id="gameCanvas" width="300" height="600"></canvas>
+            </div>
+
+            <!-- Мобильное управление -->
+            <div class="mobile-controls">
+
+                <div class="movement-buttons">
+                    <button id="moveLeftButton" class="mobile-button">
+                        ◀
+                    </button>
+
+                    <button id="moveRightButton" class="mobile-button">
+                        ▶
+                    </button>
+                </div>
+
+                <button id="fireButton" class="mobile-button fire-button">
+                    🔥
+                    <span>ОГОНЬ</span>
+                </button>
+
             </div>
 
             <div class="controls">

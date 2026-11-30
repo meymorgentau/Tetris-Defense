@@ -1,4 +1,6 @@
 ﻿
+alert("Файл crud.js успешно запущен!");
+
 // Ключ, под которым будут храниться уровни сложности
 const STORAGE_KEY = "tetrisDefensePresets";
 
@@ -14,24 +16,37 @@ const emptyMessage = document.querySelector("#emptyMessage");
 const speedFilter = document.querySelector("#speedFilter");
 const resetFilter = document.querySelector("#resetFilter");
 
+// Создание уникального идентификатора уровня
+function generateId() {
+    if (
+        globalThis.crypto &&
+        typeof globalThis.crypto.randomUUID === "function"
+    ) {
+        return globalThis.crypto.randomUUID();
+    }
+
+    return Date.now().toString(36) +
+        Math.random().toString(36).substring(2);
+}
+
 // Стандартные уровни сложности
 const defaultPresets = [
     {
-        id: crypto.randomUUID(),
+        id: generateId(),
         name: "Лёгкий",
         fallSpeed: 60,
         spawnInterval: 4000,
         blockHealth: 1
     },
     {
-        id: crypto.randomUUID(),
+        id: generateId(),
         name: "Средний",
         fallSpeed: 90,
         spawnInterval: 3000,
         blockHealth: 2
     },
     {
-        id: crypto.randomUUID(),
+        id: generateId(),
         name: "Сложный",
         fallSpeed: 130,
         spawnInterval: 2000,
@@ -41,19 +56,32 @@ const defaultPresets = [
 
 // Загружаем уровни из LocalStorage
 function loadPresets() {
-    const savedData = localStorage.getItem(STORAGE_KEY);
+    try {
+        const savedData = localStorage.getItem(STORAGE_KEY);
 
-    if (savedData) {
-        try {
-            return JSON.parse(savedData);
-        } catch (error) {
-            console.error("Ошибка чтения уровней:", error);
+        if (savedData) {
+            const parsedData = JSON.parse(savedData);
+
+            if (Array.isArray(parsedData)) {
+                return parsedData;
+            }
         }
-    }
 
-    // Если данных ещё нет, используем стандартные уровни
-    savePresets(defaultPresets);
-    return defaultPresets;
+        // Если сохранённых данных нет, создаём стандартные уровни
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(defaultPresets)
+        );
+
+        return defaultPresets;
+
+    } catch (error) {
+        console.error("Ошибка загрузки уровней:", error);
+
+        alert("Не удалось загрузить уровни сложности: " + error.message);
+
+        return defaultPresets;
+    }
 }
 
 // Сохраняем массив уровней в LocalStorage
@@ -330,7 +358,7 @@ presetForm.addEventListener("submit", function (event) {
 
     // Создаём новый объект уровня сложности
     const newPreset = {
-        id: crypto.randomUUID(),
+        id: generateId(),
         name: name,
         fallSpeed: fallSpeed,
         spawnInterval: spawnInterval,

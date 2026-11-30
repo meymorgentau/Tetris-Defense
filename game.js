@@ -6,6 +6,11 @@ const scoreElement = document.getElementById("score");
 const pauseButton = document.getElementById("pauseButton");
 const restartButton = document.getElementById("restartButton");
 
+// Кнопки мобильного управления
+const moveLeftButton = document.getElementById("moveLeftButton");
+const moveRightButton = document.getElementById("moveRightButton");
+const fireButton = document.getElementById("fireButton");
+
 // Ключи LocalStorage
 const PRESETS_STORAGE_KEY = "tetrisDefensePresets";
 const ACTIVE_PRESET_KEY = "tetrisDefenseActivePresetId";
@@ -18,9 +23,9 @@ const DEFAULT_SETTINGS = {
 };
 
 // Параметры постепенного усложнения
-const DIFFICULTY_STEP_TIME = 30; // Каждые 30 секунд
-const FALL_SPEED_INCREASE = 0.10; // Увеличение скорости на 10%
-const SPAWN_INTERVAL_DECREASE = 0.10; // Уменьшение интервала на 10%
+const DIFFICULTY_STEP_TIME = 30;
+const FALL_SPEED_INCREASE = 0.10;
+const SPAWN_INTERVAL_DECREASE = 0.10;
 const MAX_FALL_SPEED_MULTIPLIER = 2.5;
 const MIN_SPAWN_INTERVAL = 500;
 
@@ -53,14 +58,17 @@ const keys = {
     d: false
 };
 
+// Мобильное управление
+let touchDirection = null;
+let activeControlPointerId = null;
+
 // Игровые объекты
 const bullets = [];
-
-// Массив всех одновременно падающих фигур
 const currentShapes = [];
 
 // Состояние игры
 let score = 0;
+let destroyedBlocks = 0;
 let gameOver = false;
 let paused = false;
 let lastTime = 0;
@@ -68,6 +76,7 @@ let lastTime = 0;
 // Таймеры
 let spawnElapsed = 0;
 let gameElapsed = 0;
+let ambientUpdateElapsed = 0;
 
 // Фигуры
 const shapes = [
@@ -98,6 +107,18 @@ const shapes = [
     }
 ];
 
+// Передача состояния игры в HUD
+function updateGameStatus(status) {
+    console.log("Передача состояния в HUD:", status);
+    console.log("Объект HUD:", window.updateGameHUD);
+
+    if (window.updateGameHUD) {
+        window.updateGameHUD.setGameStatus(status);
+    } else {
+        console.error("Объект HUD не найден!");
+    }
+}
+
 // Загрузка выбранного уровня сложности
 function loadGameSettings() {
     try {
@@ -117,7 +138,7 @@ function loadGameSettings() {
         }
 
         const activePreset = presets.find(
-            preset => preset.id === activePresetId
+            preset => String(preset.id) === String(activePresetId)
         );
 
         if (!activePreset) {
@@ -182,6 +203,48 @@ function getCurrentSpawnInterval() {
     return Math.max(interval, MIN_SPAWN_INTERVAL);
 }
 
+// Плавное изменение фонового освещения
+function interpolateColor(start, end, amount) {
+    const startValues = start.match(/\w\w/g).map(
+        value => parseInt(value, 16)
+    );
+
+    const endValues = end.match(/\w\w/g).map(
+        value => parseInt(value, 16)
+    );
+
+    const channels = startValues.map((startValue, index) =>
+        Math.round(
+            startValue + (endValues[index] - startValue) * amount
+        )
+    );
+
+    return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
+}
+
+function updateAmbientLighting() {
+    // Полный переход от синего к красному примерно за 4 минуты
+    const progress = Math.min(gameElapsed / 240, 1);
+
+    let color;
+
+    if (progress <= 0.5) {
+        color = interpolateColor(
+            "#4f9dff",
+            "#a45bff",
+            progress * 2
+        );
+    } else {
+        color = interpolateColor(
+            "#a45bff",
+            "#ff5364",
+            (progress - 0.5) * 2
+        );
+    }
+
+    document.body.style.setProperty("--ambient-color", color);
+}
+
 // Создание новой фигуры
 function createShape() {
     const template = shapes[
@@ -201,19 +264,16 @@ function createShape() {
         x: 0,
         y: 0,
 
-        // Прочность каждого отдельного кубика
         cellHealth: cells.map(
             () => gameSettings.blockHealth
         )
     };
 
-    // Перемешиваем возможные позиции появления
     const possiblePositions = Array.from(
         { length: GRID_WIDTH - shapeWidth + 1 },
         (_, index) => index
     ).sort(() => Math.random() - 0.5);
 
-    // Ищем свободное место для новой фигуры
     for (const position of possiblePositions) {
         shape.x = position;
 
@@ -223,8 +283,8 @@ function createShape() {
         }
     }
 
-    // Если свободного места нет, завершаем игру
     gameOver = true;
+    updateGameStatus("Игра окончена");
 
     console.log("GAME OVER: нет места для новой фигуры.");
 }
@@ -241,8 +301,6 @@ function intersects(a, b) {
 
 // Проверка возможности размещения фигуры
 function canPlaceShape(shape, newY, ignoredShape = null) {
-
-    // Проверяем столкновения с закреплёнными кубиками
     for (const [cellX, cellY] of shape.cells) {
         const column = shape.x + cellX;
 
@@ -263,9 +321,7 @@ function canPlaceShape(shape, newY, ignoredShape = null) {
         }
     }
 
-    // Проверяем столкновения с другими падающими фигурами
     for (const otherShape of currentShapes) {
-
         if (otherShape === ignoredShape) {
             continue;
         }
@@ -311,10 +367,8 @@ function lockShape(shape) {
         return;
     }
 
-    // Определяем ближайшую позицию по сетке
     let lockY = Math.floor(shape.y / CELL_SIZE) * CELL_SIZE;
 
-    // Если позиция занята, поднимаем фигуру на одну клетку
     while (
         lockY >= 0 &&
         !canPlaceShape(shape, lockY, shape)
@@ -322,16 +376,14 @@ function lockShape(shape) {
         lockY -= CELL_SIZE;
     }
 
-    // Если фигуру невозможно закрепить
     if (lockY < 0) {
         gameOver = true;
+        updateGameStatus("Игра окончена");
         return;
     }
 
-    // Закрепляем кубики
     for (const [cellX, cellY] of shape.cells) {
         const column = shape.x + cellX;
-
         const row = Math.floor(lockY / CELL_SIZE) + cellY;
 
         if (
@@ -367,18 +419,23 @@ function clearFullLines() {
     }
 }
 
-// Обновление счёта
+// Обновление счёта и статистики HUD
 function updateScore() {
-    scoreElement.textContent = score;
+    if (window.updateGameHUD) {
+        window.updateGameHUD.setScore(score);
+        window.updateGameHUD.setDestroyedBlocks(destroyedBlocks);
+    } else if (scoreElement) {
+        scoreElement.textContent = score;
+    }
 }
 
 // Движение пушки
 function updateCannon(deltaTime) {
-    if (keys.a) {
+    if (keys.a || touchDirection === "left") {
         cannon.x -= cannon.speed * deltaTime;
     }
 
-    if (keys.d) {
+    if (keys.d || touchDirection === "right") {
         cannon.x += cannon.speed * deltaTime;
     }
 
@@ -410,7 +467,6 @@ function updateBullets(deltaTime) {
 
         let bulletHit = false;
 
-        // Проверяем попадание во все падающие фигуры
         for (let s = currentShapes.length - 1; s >= 0; s--) {
             const shape = currentShapes[s];
 
@@ -425,11 +481,8 @@ function updateBullets(deltaTime) {
                 };
 
                 if (intersects(bullet, cellRect)) {
-
-                    // Уменьшаем прочность кубика
                     shape.cellHealth[j]--;
 
-                    // Если прочность закончилась, уничтожаем кубик
                     if (shape.cellHealth[j] <= 0) {
                         destroyCell(shape, j);
                     }
@@ -444,7 +497,6 @@ function updateBullets(deltaTime) {
             }
         }
 
-        // Удаляем пулю после попадания или вылета за границы
         if (
             bulletHit ||
             bullet.y + bullet.height < 0
@@ -460,14 +512,14 @@ function destroyCell(shape, index) {
         return;
     }
 
-    // Удаляем кубик и его прочность
     shape.cells.splice(index, 1);
     shape.cellHealth.splice(index, 1);
 
+    destroyedBlocks++;
     score += 10;
+
     updateScore();
 
-    // Если все кубики фигуры уничтожены
     if (shape.cells.length === 0) {
         removeShape(shape);
     }
@@ -475,9 +527,6 @@ function destroyCell(shape, index) {
 
 // Обновление падающих фигур
 function updateShapes(deltaTime) {
-
-    // Сначала обрабатываем нижние фигуры,
-    // чтобы они не мешали движению верхних
     const sortedShapes = [...currentShapes].sort(
         (a, b) => b.y - a.y
     );
@@ -485,8 +534,6 @@ function updateShapes(deltaTime) {
     const fallSpeed = getCurrentFallSpeed();
 
     for (const shape of sortedShapes) {
-
-        // Фигура могла быть удалена ранее
         if (!currentShapes.includes(shape)) {
             continue;
         }
@@ -511,7 +558,6 @@ function updateSpawn(deltaTime) {
 
     const currentInterval = getCurrentSpawnInterval();
 
-    // Создаём фигуры с заданной периодичностью
     while (
         spawnElapsed >= currentInterval &&
         !gameOver
@@ -559,10 +605,9 @@ function drawLockedBlocks() {
     }
 }
 
-// Отрисовка всех падающих фигур
+// Отрисовка падающих фигур
 function drawShapes() {
     for (const shape of currentShapes) {
-
         for (let i = 0; i < shape.cells.length; i++) {
             const [cellX, cellY] = shape.cells[i];
 
@@ -578,7 +623,6 @@ function drawShapes() {
                 CELL_SIZE - 2
             );
 
-            // Показываем оставшуюся прочность кубика
             if (shape.cellHealth[i] > 1) {
                 ctx.fillStyle = "#ffffff";
                 ctx.font = "bold 12px Arial";
@@ -694,47 +738,58 @@ function togglePause() {
 
     paused = !paused;
 
+    // Останавливаем мобильное движение при паузе
+    touchDirection = null;
+    activeControlPointerId = null;
+
     pauseButton.textContent = paused
         ? "Продолжить"
         : "Пауза";
+
+    updateGameStatus(
+        paused ? "Пауза" : "Игра идёт"
+    );
 
     lastTime = 0;
 }
 
 // Перезапуск игры
 function restartGame() {
-
-    // Загружаем актуальные настройки из панели управления
     loadGameSettings();
 
-    // Очищаем игровое поле
     for (let row = 0; row < GRID_HEIGHT; row++) {
         grid[row].fill(null);
     }
 
-    // Удаляем все пули и падающие фигуры
     bullets.length = 0;
     currentShapes.length = 0;
 
     cannon.x = 130;
 
     score = 0;
+    destroyedBlocks = 0;
+
     gameOver = false;
     paused = false;
 
     keys.a = false;
     keys.d = false;
 
-    // Сбрасываем таймеры усложнения и появления
+    touchDirection = null;
+    activeControlPointerId = null;
+
     spawnElapsed = 0;
     gameElapsed = 0;
+    ambientUpdateElapsed = 0;
     lastTime = 0;
 
+    updateAmbientLighting();
+
     updateScore();
+    updateGameStatus("Игра идёт");
 
     pauseButton.textContent = "Пауза";
 
-    // Первая фигура появляется сразу
     createShape();
 }
 
@@ -747,9 +802,15 @@ function gameLoop(timestamp) {
     lastTime = timestamp;
 
     if (!gameOver && !paused) {
-
-        // Общее время игры для постепенного усложнения
         gameElapsed += deltaTime;
+
+        // Обновляем цвет освещения каждые полсекунды
+        ambientUpdateElapsed += deltaTime;
+
+        if (ambientUpdateElapsed >= 0.5) {
+            ambientUpdateElapsed = 0;
+            updateAmbientLighting();
+        }
 
         updateCannon(deltaTime);
         updateBullets(deltaTime);
@@ -794,18 +855,88 @@ document.addEventListener("keyup", (event) => {
     if (key === "d") keys.d = false;
 });
 
-// Выстрел мышью
-canvas.addEventListener("click", shoot);
+// Подключение кнопки движения
+function bindMovementButton(button, direction) {
+    if (!button) return;
 
-// Кнопки управления
+    button.style.touchAction = "none";
+
+    button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+
+        if (gameOver || paused) return;
+
+        if (activeControlPointerId !== null) return;
+
+        activeControlPointerId = event.pointerId;
+        touchDirection = direction;
+
+        button.setPointerCapture(event.pointerId);
+    });
+
+    function stopMovement(event) {
+        if (event.pointerId !== activeControlPointerId) {
+            return;
+        }
+
+        touchDirection = null;
+        activeControlPointerId = null;
+    }
+
+    button.addEventListener("pointerup", stopMovement);
+    button.addEventListener("pointercancel", stopMovement);
+    button.addEventListener("lostpointercapture", stopMovement);
+}
+
+// Подключаем кнопки движения
+bindMovementButton(moveLeftButton, "left");
+bindMovementButton(moveRightButton, "right");
+
+// Подключаем кнопку стрельбы
+if (fireButton) {
+    fireButton.style.touchAction = "none";
+
+    fireButton.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+
+        if (event.pointerType === "mouse" && event.button !== 0) {
+            return;
+        }
+
+        shoot();
+    });
+}
+
+// На игровом поле оставляем стрельбу мышью
+canvas.addEventListener("click", (event) => {
+    shoot();
+});
+
+// Останавливаем движение при потере фокуса окна
+window.addEventListener("blur", () => {
+    touchDirection = null;
+    activeControlPointerId = null;
+
+    keys.a = false;
+    keys.d = false;
+});
+
+// Кнопки управления игрой
 pauseButton.addEventListener("click", togglePause);
 restartButton.addEventListener("click", restartGame);
 
 // Загрузка настроек сложности
 loadGameSettings();
 
+// Устанавливаем начальный цвет освещения
+updateAmbientLighting();
+
 // Первая фигура появляется сразу
 createShape();
+
+// Начальная статистика HUD
+updateScore();
+updateGameStatus("Игра идёт");
 
 // Запуск игры
 requestAnimationFrame(gameLoop);
